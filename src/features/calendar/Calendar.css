@@ -1,0 +1,192 @@
+/* Calendar dimensions are controlled by the dashboard in index.css. */
+.calendar {
+  container: hgo-calendar / size;
+  display: grid;
+  grid-template-rows: auto auto minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 16px;
+  border: 1px solid #f0e9e9;
+  border-radius: var(--hgo-radius-panel);
+  background: var(--hgo-surface);
+  box-shadow: 0 8px 32px rgba(79, 54, 69, 0.03);
+}
+
+/* Header and month controls */
+.calendar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.calendar-heading { min-width: 0; }
+
+.calendar-eyebrow {
+  margin: 0 0 4px;
+  color: #c59bac;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+}
+
+.calendar-header h2 {
+  margin: 0;
+  color: #63485d;
+  font-family: var(--hgo-font-display);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.calendar-navigation {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.calendar-navigation button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid #efdce6;
+  border-radius: var(--hgo-radius-control);
+  background: #fff5f9;
+  color: #b7829f;
+  transition: background var(--hgo-duration-fast) ease, border-color var(--hgo-duration-fast) ease;
+}
+
+.calendar-navigation button:hover {
+  background: #f8e5ef;
+  border-color: #e5c5d6;
+}
+
+.calendar-navigation button:focus-visible,
+.calendar-day:focus-visible {
+  outline: 2px solid #c88cac;
+  outline-offset: 2px;
+}
+
+/* Seven-column weekday and date grids */
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  min-width: 0;
+}
+
+.calendar-weekdays { text-align: center; }
+
+.calendar-weekdays span {
+  color: #baa6b3;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.calendar-grid {
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+}
+
+.calendar-day {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  padding: 4px;
+  border: 1px solid #f8f0f1;
+  border-radius: 8px;
+  background: #fffbfb;
+  color: #8c7385;
+  text-align: left;
+  transition: background var(--hgo-duration-fast) ease, border-color var(--hgo-duration-fast) ease;
+}
+
+.calendar-day:hover { background: #fff1f5; }
+.calendar-day.outside { opacity: 0.38; }
+
+.calendar-day.selected {
+  border-color: #e7b4c7;
+  background: #f8e4ed;
+}
+
+/* Mood colors come from the shared palette in index.css. */
+.calendar-day.has-mood.selected {
+  border: 2px solid var(--mood-dark, #e7b4c7);
+}
+
+.calendar-mood-fill {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 0;
+  width: 100%;
+  background: linear-gradient(
+    to top,
+    var(--mood-dark, #c5daee),
+    var(--mood-light, #eff6ff)
+  );
+  opacity: 0.8;
+  pointer-events: none;
+  transition: height var(--hgo-duration-fast) ease;
+}
+
+.calendar-day-number {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  min-width: 18px;
+  height: 18px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.calendar-day.current .calendar-day-number {
+  background: #b97596;
+  color: #fff;
+}
+
+/* Adapt to the calendar card itself, not merely the browser width. */
+@container hgo-calendar (max-width: 440px) {
+  .calendar-header h2 { font-size: 19px; }
+  .calendar-day { padding: 3px; }
+  .calendar-day-number { min-width: 17px; height: 17px; font-size: 10px; }
+}
+
+@container hgo-calendar (max-width: 335px) {
+  .calendar-header h2 { font-size: 18px; }
+  .calendar-eyebrow { font-size: 8px; letter-spacing: 0.6px; }
+  .calendar-weekdays span { font-size: 8px; letter-spacing: 0; }
+  .calendar-day { justify-content: center; padding: 2px; }
+  .calendar-navigation { gap: 3px; }
+  .calendar-navigation button { width: 30px; height: 30px; }
+}
+
+@container hgo-calendar (max-height: 375px) {
+  .calendar-header h2 { font-size: 19px; }
+  .calendar-eyebrow { margin-bottom: 2px; font-size: 8px; }
+}
+
+@container hgo-calendar (max-height: 290px) {
+  .calendar-eyebrow { display: none; }
+  .calendar-day-number { min-width: 16px; height: 16px; font-size: 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .calendar-day,
+  .calendar-mood-fill,
+  .calendar-navigation button { transition: none; }
+}

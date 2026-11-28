@@ -21,6 +21,16 @@
   --hgo-muted: #b59aaa;
   --hgo-border: #f0e3ea;
   --hgo-shadow: 0 8px 30px rgba(79, 54, 69, 0.035);
+  --hgo-font-body: "DM Sans", sans-serif;
+  --hgo-font-display: "Fraunces", serif;
+  --hgo-surface: #fff;
+  --hgo-radius-panel: 18px;
+  --hgo-radius-control: 10px;
+  --hgo-space-1: 4px;
+  --hgo-space-2: 8px;
+  --hgo-space-3: 12px;
+  --hgo-space-4: 16px;
+  --hgo-duration-fast: 0.2s;
 
   /* Shared mood palette: used by Vibe Check, battery, and calendar. */
   --default-mood-light: #f0e6ff;
@@ -58,6 +68,7 @@ body {
 
 button, input, textarea, select { font: inherit; }
 button { cursor: pointer; }
+button:disabled { cursor: default; }
 button:focus-visible,
 input:focus-visible,
 textarea:focus-visible,
@@ -66,6 +77,29 @@ select:focus-visible {
   outline-offset: 2px;
 }
 ::selection { background: #f3cadf; color: #754c65; }
+
+.hgo-data-tools { flex: 0 0 auto; margin-top: var(--hgo-space-3); font-size: 11px; color: var(--hgo-ink); }
+.hgo-data-tools summary { cursor: pointer; }
+.hgo-data-tools summary:focus-visible { outline: 2px solid var(--hgo-pink); outline-offset: 3px; }
+.hgo-storage-status {
+  position: fixed;
+  inset: auto 16px 16px;
+  z-index: 2000;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--hgo-space-3);
+  max-width: 640px;
+  margin-inline: auto;
+  padding: var(--hgo-space-3) var(--hgo-space-4);
+  background: #fff5f8;
+  border: 1px solid var(--hgo-pink);
+  border-radius: var(--hgo-radius-control);
+  box-shadow: var(--hgo-shadow);
+  color: #604b5b;
+  font: 13px/1.5 var(--hgo-font-body);
+}
+.hgo-storage-status p { margin: 0; }
+.hgo-storage-status button { border: 0; background: transparent; color: inherit; font-size: 20px; }
 
 /* =========================================================
    APP SHELL
@@ -422,60 +456,6 @@ select:focus-visible {
   box-shadow: var(--hgo-shadow);
 }
 
-#root .hgo-stats-panel .daily-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: minmax(64px, 1fr);
-  gap: 8px;
-  width: 100%;
-  height: 100%;
-  min-width: 0;
-  min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: #efdbe5 transparent;
-}
-
-#root .hgo-stats-panel .stat-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 4px;
-  width: 100%;
-  min-width: 0;
-  min-height: 64px;
-  padding: 9px 11px;
-  border: 1px solid #f2e7ed;
-  border-radius: 12px;
-  background: #fff;
-  box-shadow: none;
-}
-
-#root .hgo-stats-panel .stat-number {
-  color: #78566f;
-  font-family: "Fraunces", serif;
-  font-size: 21px;
-  font-weight: 600;
-  line-height: 1.1;
-}
-#root .hgo-stats-panel .stat-label {
-  color: #987f90;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1.3;
-  overflow-wrap: anywhere;
-}
-
-#root .hgo-stats-panel .stat-card:nth-child(7n + 1) { background: #ffe8e8; }
-#root .hgo-stats-panel .stat-card:nth-child(7n + 2) { background: #fff1e8; }
-#root .hgo-stats-panel .stat-card:nth-child(7n + 3) { background: #fff7e8; }
-#root .hgo-stats-panel .stat-card:nth-child(7n + 4) { background: #eef8f2; }
-#root .hgo-stats-panel .stat-card:nth-child(7n + 5) { background: #edf5fc; }
-#root .hgo-stats-panel .stat-card:nth-child(7n + 6) { background: #f1edfa; }
-#root .hgo-stats-panel .stat-card:nth-child(7n + 7) { background: #fcebf2; }
-
 /* =========================================================
    LARGE DESKTOP: ONE-SCREEN DASHBOARD
    Only lock scrolling when there is room for the cards.
@@ -645,11 +625,6 @@ select:focus-visible {
     min-height: 255px;
     overflow: visible;
   }
-  #root .hgo-stats-panel .daily-stats {
-    height: auto;
-    overflow: visible;
-  }
-  #root .hgo-stats-panel .stat-card { min-height: 70px; }
 
   /* Keep form popups usable on short phone screens. */
   .hgo-modal,

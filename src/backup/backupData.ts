@@ -1,96 +1,67 @@
-/** A portable, versioned backup of the organizer's browser-only history. */
+import { inspectStored, isRecord, STORAGE_KEYS } from "../data/schema.ts";
+import type { StorageKey } from "../data/schema.ts";
+import type { StorageAccess } from "../data/storage.ts";
+import { writeTransaction } from "../data/transaction.ts";
+
+/** Storage remains backward compatible; backups independently declare their format. */
 export const BACKUP_FORMAT = "hot-girl-organizer";
 export const BACKUP_VERSION = 1;
-
-const CATEGORIES = {
-  "hot-girl-moments": "array",
-  "hot-girl-activities": "array",
-  "hot-girl-habits": "array", // Keep this legacy key: it holds DailyRoutines history.
-  "hot-girl-reminders": "array",
-  "hot-girl-moodboard": "object",
-  "hgo-celebrations-seen": "array",
-  "hgo-recent-celebration-lines": "array"
-} as const;
-
-type CategoryKey = keyof typeof CATEGORIES;
-type StorageAccess = Pick<Storage, "getItem" | "setItem" | "removeItem">;
+const CATEGORIES = new Set<string>(Object.values(STORAGE_KEYS));
 
 export type OrganizerBackup = {
   format: typeof BACKUP_FORMAT;
   version: typeof BACKUP_VERSION;
   exportedAt: string;
-  data: Partial<Record<CategoryKey, unknown>>;
+  data: Partial<Record<StorageKey, unknown>>;
+  /** Lossless rescue copy. Invalid JSON is exported, never silently replaced. */
+  unreadableRawData?: Partial<Record<StorageKey, string>>;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return value !== null && typeof value === "object" && !Array.isArray(value);
-}
-
-function assertCategory(key: CategoryKey, data: unknown): void {
-  if (CATEGORIES[key] === "array" ? !Array.isArray(data) : !isRecord(data)) {
-    throw new Error(`Invalid backup data for ${key}.`);
-  }
-}
 
 export function createBackup(storage: StorageAccess): OrganizerBackup {
   const data: OrganizerBackup["data"] = {};
-  for (const key of Object.keys(CATEGORIES) as CategoryKey[]) {
+  const unreadableRawData: Partial<Record<StorageKey, string>> = {};
+  for (const key of Object.values(STORAGE_KEYS)) {
     const raw = storage.getItem(key);
     if (raw === null) continue;
-    let value: unknown;
     try {
-      value = JSON.parse(raw) as unknown;
+      // Export the original value, including unknown properties and damaged rows.
+      data[key] = JSON.parse(raw) as unknown;
     } catch {
-      throw new Error(`Unable to export ${key}: saved data is not valid JSON.`);
+      unreadableRawData[key] = raw;
     }
-    assertCategory(key, value);
-    data[key] = value;
   }
   return {
-    format: BACKUP_FORMAT,
-    version: BACKUP_VERSION,
-    exportedAt: new Date().toISOString(),
-    data
+    format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: new Date().toISOString(), data,
+    ...(Object.keys(unreadableRawData).length ? { unreadableRawData } : {}),
   };
 }
 
 export function validateBackup(value: unknown): OrganizerBackup {
-  if (!isRecord(value) || value.format !== BACKUP_FORMAT ||
-      value.version !== BACKUP_VERSION || !isRecord(value.data)) {
+  if (!isRecord(value) || value.format !== BACKUP_FORMAT || value.version !== BACKUP_VERSION || !isRecord(value.data)) {
     throw new Error("This is not a supported Hot Girl Organizer backup.");
   }
-  const data = value.data;
-  const keys = Object.keys(data);
-  if (!keys.length || keys.some(key => !(key in CATEGORIES))) {
-    throw new Error("This backup has no recognized data or contains unknown categories.");
+  if (value.unreadableRawData !== undefined &&
+      (!isRecord(value.unreadableRawData) || Object.keys(value.unreadableRawData).length > 0)) {
+    throw new Error("This rescue backup contains unreadable saved JSON. Repair those categories before importing; your current data has been kept.");
   }
-  for (const key of keys as CategoryKey[]) assertCategory(key, data[key]);
-  if (typeof value.exportedAt !== "string") {
-    throw new Error("The backup is missing its export date.");
+  if (typeof value.exportedAt !== "string" || !Number.isFinite(Date.parse(value.exportedAt))) {
+    throw new Error("The backup is missing a valid export date.");
   }
-  return value as OrganizerBackup;
+  const data: OrganizerBackup["data"] = {};
+  for (const [key, category] of Object.entries(value.data)) {
+    if (!CATEGORIES.has(key)) throw new Error(`Unknown backup category: ${key}.`);
+    const categoryKey = key as StorageKey;
+    if (!inspectStored(categoryKey, category).valid) throw new Error(`Invalid backup data for ${key}.`);
+    // Keep the raw value: reading performs safe in-memory legacy normalization.
+    data[categoryKey] = category;
+  }
+  return { format: BACKUP_FORMAT, version: BACKUP_VERSION, exportedAt: value.exportedAt, data };
 }
 
-/** Validate everything before writing; roll back all keys if any write fails. */
+/** Validate and snapshot every category before modifying any saved data. */
 export function restoreBackup(storage: StorageAccess, input: unknown): number {
   const backup = validateBackup(input);
-  const keys = Object.keys(backup.data) as CategoryKey[];
-  const original = new Map(keys.map(key => [key, storage.getItem(key)]));
-  const updated: CategoryKey[] = [];
-  try {
-    for (const key of keys) {
-      storage.setItem(key, JSON.stringify(backup.data[key]));
-      updated.push(key);
-    }
-  } catch {
-    for (const key of updated) {
-      const previous = original.get(key);
-      try {
-        if (previous === null || previous === undefined) storage.removeItem(key);
-        else storage.setItem(key, previous);
-      } catch { /* Storage may be unavailable; report failure below. */ }
-    }
-    throw new Error("The backup couldn't be restored. Your previous data was retained where possible.");
-  }
-  return keys.length;
+  const entries = Object.entries(backup.data).map(([key, value]): [string, string] => [key, JSON.stringify(value)]);
+  writeTransaction(storage, entries);
+  return entries.length;
 }

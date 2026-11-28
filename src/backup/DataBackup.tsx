@@ -1,6 +1,8 @@
 import { useRef, useState, type ChangeEvent } from "react";
 import { Download, Upload } from "lucide-react";
 import { createBackup, restoreBackup, validateBackup } from "./backupData";
+import { notifyDataRestored } from "../data/storage";
+import { dateKey } from "../domain/dates";
 import "./DataBackup.css";
 
 function errorMessage(error: unknown): string {
@@ -14,16 +16,20 @@ export default function DataBackup() {
   function exportData() {
     try {
       const backup = createBackup(localStorage);
+      let needsRepair = false;
+      try { validateBackup(backup); } catch { needsRepair = true; }
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `hot-girl-organizer-${new Date().toLocaleDateString("en-CA").replaceAll("/", "-")}.json`;
+      link.download = `hot-girl-organizer-${dateKey(new Date())}.json`;
       document.body.append(link);
       link.click();
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setStatus("Your lore is backed up.");
+      setStatus(needsRepair
+        ? "Your lore is backed up, including unreadable data for recovery. Repair that data before importing."
+        : "Your lore is backed up.");
     } catch (error) {
       setStatus(errorMessage(error));
     }
@@ -42,11 +48,7 @@ export default function DataBackup() {
       if (!window.confirm(`Restore ${count} data categories from this backup? Matching saved data will be replaced.`)) return;
       restoreBackup(localStorage, backup);
 
-      // React components in this tab don't receive native storage events.
-      window.dispatchEvent(new Event("hgo-data-restored"));
-      window.dispatchEvent(new Event("hgo-history-updated"));
-      window.dispatchEvent(new Event("hgo-reminders-updated"));
-      window.dispatchEvent(new Event("hgo-mood-updated"));
+      notifyDataRestored();
       setStatus("Your lore has been restored.");
     } catch (error) {
       setStatus(errorMessage(error));

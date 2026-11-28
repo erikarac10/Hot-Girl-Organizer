@@ -1,29 +1,28 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import DailyStats from "./components/DailyStats";
-import Calendar from "./components/Calendar";
-import Moodboard from "./components/MoodBoard";
-import Activities from "./components/Activities";
-import DailyRoutines from "./components/DailyRoutines";
-import LastDone from "./components/LastDone";
-import Reminders from "./components/Reminders";
-import Celebrations from "./components/Celebrations";
-//import DataBackup from "./backup/DataBackup";
+import DailyStats from "./features/stats/DailyStats";
+import Calendar from "./features/calendar/Calendar";
+import Moodboard from "./features/mood/MoodBoard";
+import Activities from "./features/activities/Activities";
+import DailyRoutines from "./features/routines/DailyRoutines";
+import LastDone from "./features/history/LastDone";
+import Reminders from "./features/reminders/Reminders";
+import Celebrations from "./features/celebrations/Celebrations";
+import DataBackup from "./backup/DataBackup";
+import StorageStatus from "./components/ui/StorageStatus";
+import { addDays } from "./domain/dates";
 
 export default function App() {
   const [selectedDate, setSelectedDate] = useState(new Date());
   const isToday = selectedDate.toDateString() === new Date().toDateString();
 
   function changeDay(amount: number) {
-    setSelectedDate(previous => {
-      const next = new Date(previous);
-      next.setDate(next.getDate() + amount);
-      return next;
-    });
+    setSelectedDate(previous => addDays(previous, amount));
   }
 
   return (
     <div className="hgo-shell">
+      <StorageStatus />
       <aside className="hgo-empty-sidebar" aria-label="Sidebar">
         <div className="hgo-sidebar-brand">
           <div className="hgo-brand-row">
@@ -55,13 +54,16 @@ export default function App() {
           <div className="hgo-sidebar-divider" />
         </div>
         <Moodboard selectedDate={selectedDate} />
-        {/*<DataBackup />*/}
+        <details className="hgo-data-tools">
+          <summary>keep the receipts ♡</summary>
+          <DataBackup />
+        </details>
       </aside>
 
       <div className="hgo-page">
         <main className="dashboard hgo-screen-grid hgo-new-layout">
           <DailyRoutines selectedDate={selectedDate} />
-          <Activities selectedDate={selectedDate} onDateSelect={setSelectedDate} />
+          <Activities selectedDate={selectedDate} />
           <Reminders />
           <Calendar selectedDate={selectedDate} onDateSelect={setSelectedDate} />
           <div className="hgo-future-space hgo-stats-panel">
